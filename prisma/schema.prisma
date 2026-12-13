@@ -1,0 +1,71 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+enum MembershipType {
+  STANDARD
+  PREMIUM
+}
+
+enum MemberStatus {
+  ACTIVE
+  INACTIVE
+}
+
+enum BorrowingStatus {
+  BORROWED
+  RETURNED
+  OVERDUE
+}
+
+model Book {
+  id              Int               @id @default(autoincrement())
+  title           String
+  author          String
+  isbn            String            @unique
+  genre           String            @default("General")
+  publishedYear   Int?
+  totalCopies     Int               @default(1)
+  availableCopies Int               @default(1)
+  createdAt       DateTime          @default(now())
+  updatedAt       DateTime          @updatedAt
+  borrowings      BorrowingRecord[]
+
+  @@map("books")
+}
+
+model Member {
+  id             Int               @id @default(autoincrement())
+  name           String
+  email          String            @unique
+  phone          String?
+  membershipType MembershipType    @default(STANDARD)
+  status         MemberStatus      @default(ACTIVE)
+  joinedAt       DateTime          @default(now())
+  updatedAt      DateTime          @updatedAt
+  borrowings     BorrowingRecord[]
+
+  @@map("members")
+}
+
+model BorrowingRecord {
+  id         Int             @id @default(autoincrement())
+  bookId     Int
+  memberId   Int
+  borrowDate DateTime        @default(now())
+  dueDate    DateTime
+  returnDate DateTime?
+  status     BorrowingStatus @default(BORROWED)
+  createdAt  DateTime        @default(now())
+  updatedAt  DateTime        @updatedAt
+
+  book   Book   @relation(fields: [bookId], references: [id], onDelete: Cascade)
+  member Member @relation(fields: [memberId], references: [id], onDelete: Cascade)
+
+  @@map("borrowing_records")
+}
